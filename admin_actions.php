@@ -188,8 +188,7 @@ return [
         try { $a = fac_annuler($pdo, $f); } catch (RuntimeException $e) { throw new AdmUserError($e->getMessage()); }
         $n = fac_generer($pdo, (int)$f['organisateur_id'], $f['mois']);
         adm_audit('facture_annulee', $f['numero'], 'avoir ' . $a['numero'] . ($n ? ', nouvelle facture ' . $n['numero'] : ''));
-        fac_envoyer($pdo, $a);
-        if ($n) fac_envoyer($pdo, $n);
+        if (FAC_ENVOI_AUTO) { fac_envoyer($pdo, $a); if ($n) fac_envoyer($pdo, $n); }
         return ['msg' => 'Avoir ' . $a['numero'] . ' émis' . ($n ? ', nouvelle facture ' . $n['numero'] : '') . '.'];
     }],
     'audit.unlock' => ['audit.export', true, function (array $in) { return []; }],

@@ -164,6 +164,8 @@ function fac_mail(string $to, string $subject, string $html, string $fichier, st
     return @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $h);
 }
 
+if (!defined('FAC_ENVOI_AUTO')) define('FAC_ENVOI_AUTO', false);
+
 function fac_envoyer(PDO $pdo, array $f): bool {
     $c = json_decode($f['client'], true) ?: [];
     $doc = $f['type'] === 'avoir' ? 'Avoir' : 'Facture';
@@ -189,7 +191,7 @@ function fac_cron(PDO $pdo, bool $force = false): array {
         }
         $pdo->prepare("INSERT INTO adm_kv (k, v) VALUES ('factures:mois', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)")->execute([$mois]);
     }
-    foreach ($pdo->query("SELECT * FROM fin_factures WHERE envoye_at IS NULL AND created_at > (NOW() - INTERVAL 3 DAY) ORDER BY seq LIMIT 50")->fetchAll(PDO::FETCH_ASSOC) as $f)
+    if (FAC_ENVOI_AUTO) foreach ($pdo->query("SELECT * FROM fin_factures WHERE envoye_at IS NULL AND created_at > (NOW() - INTERVAL 3 DAY) ORDER BY seq LIMIT 50")->fetchAll(PDO::FETCH_ASSOC) as $f)
         if (fac_envoyer($pdo, $f)) $env++;
     return ['mois' => $mois, 'generees' => (int)$pdo->query("SELECT COUNT(*) FROM fin_factures")->fetchColumn() - $avant, 'envoyees' => $env];
 }
